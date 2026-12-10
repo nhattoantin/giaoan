@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hình động Toán 7 – Bài 14</title>
+<style>
+  :root {color-scheme:light; --ink:#19283d; --muted:#475970; --blue:#1d4e89; --teal:#00756a; --orange:#a54b12; --line:#d4dee9; --bg:#f2f6fa;}
+  * {box-sizing:border-box;}
+  body {margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  main {max-width:1360px; margin:auto; padding:clamp(14px,3vw,36px);}
+  header {display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:20px;}
+  header p {margin:0 0 4px; color:var(--blue); font-weight:700;}
+  h1 {margin:0; font-size:clamp(24px,3.2vw,38px); line-height:1.15; letter-spacing:-0.025em;}
+  button {font:inherit; color:inherit; background:white; border:1px solid #aebfd1; border-radius:9px; padding:9px 12px; cursor:pointer;}
+  button:hover {border-color:var(--blue); background:#edf4fc;}
+  button:focus-visible, input:focus-visible {outline:3px solid #2c70b8; outline-offset:3px;}
+  .modes {display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-bottom:14px;}
+  .modes button {min-height:48px; font-weight:670;}
+  .modes button[aria-pressed="true"] {background:var(--blue); border-color:var(--blue); color:white;}
+  .panel {display:grid; grid-template-columns:minmax(0,1fr) 280px; background:white; border:1px solid var(--line); border-radius:13px; overflow:hidden;}
+  .visual {min-width:0; padding:14px 18px 12px;}
+  h2 {font-size:clamp(18px,2.25vw,25px); margin:0 0 4px; letter-spacing:-0.015em;}
+  #givens {margin:5px 0 10px; color:var(--muted); font-size:clamp(14px,1.45vw,17px);}
+  canvas {display:block; width:100%; aspect-ratio: 2.12; border-radius:9px; background:#f9fbfe; border:1px solid #e1e9f3;}
+  #prompt {margin:10px 0 2px; font-size:clamp(14px,1.5vw,17px); font-weight:640;}
+  aside {padding:16px 14px; border-left:1px solid var(--line); background:#fbfcfe;}
+  .control {margin-bottom:15px;}
+  .control label {display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-weight:650;}
+  output {font-variant-numeric:tabular-nums; background:#eaf1f9; color:var(--blue); border-radius:6px; padding:1px 7px; flex:none;}
+  input[type=range] {display:block; width:100%; margin:8px 0 0; accent-color:var(--blue); cursor:pointer;}
+  .switches {display:grid; gap:8px; margin:16px 0 0;}
+  .switches button {text-align:left; font-weight:620;}
+  .switches button[aria-pressed="true"] {background:#dff3ef; border-color:#83b9ae; color:#005a50;}
+  #measurements {margin:10px 0 0; padding:9px 11px; color:#164970; background:#ebf4fd; border-radius:7px; font-weight:660; font-variant-numeric:tabular-nums;}
+  footer {font-size:13px; color:var(--muted); margin-top:11px;}
+  [hidden] {display:none !important;}
+  @media (max-width:850px) {.panel {grid-template-columns:minmax(0,1fr) 217px;} aside {padding:12px 10px;} .visual {padding:12px;} .modes button {font-size:14px;} canvas {aspect-ratio:1.55;}}
+  @media (max-width:600px) {header {align-items:start;} header button {font-size:13px; flex:none;} .modes {grid-template-columns:repeat(2,1fr);} .panel {grid-template-columns:1fr;} aside {border-left:0; border-top:1px solid var(--line);} #sliders {display:grid; grid-template-columns:repeat(auto-fit,minmax(136px,1fr)); gap:9px;} .control {margin-bottom:2px;} .switches {grid-template-columns:repeat(auto-fit,minmax(136px,1fr)); margin-top:9px;} canvas {aspect-ratio:1.32;}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><p>Toán 7 · Bài 14</p><h1>Hai tam giác có bằng nhau?</h1></div>
+    <button type="button" id="reset">Về thông số ban đầu</button>
+  </header>
+  <nav class="modes" aria-label="Tình huống khảo sát">
+    <button type="button" data-mode="sas" aria-pressed="true">1. Cạnh – góc – cạnh</button>
+    <button type="button" data-mode="ssa" aria-pressed="false">2. Góc không xen giữa</button>
+    <button type="button" data-mode="asa" aria-pressed="false">3. Góc – cạnh – góc</button>
+    <button type="button" data-mode="aa" aria-pressed="false">4. Chỉ giữ hai góc</button>
+  </nav>
+  <section class="panel" aria-labelledby="scene">
+    <div class="visual">
+      <h2 id="scene"></h2>
+      <p id="givens"></p>
+      <canvas id="diagram" role="img" aria-label="Hình vẽ động của tình huống đang khảo sát"></canvas>
+      <p id="prompt"></p>
+      <p id="measurements" aria-live="polite" hidden></p>
+    </div>
+    <aside aria-label="Điều khiển hình">
+      <div id="sliders"></div>
+      <div class="switches">
+        <button type="button" id="measure" aria-pressed="false">Hiện số đo kiểm tra</button>
+        <button type="button" id="flip" aria-pressed="false">Lật tam giác DEF</button>
+        <button type="button" id="overlay" aria-pressed="false">Chồng hai hình theo cặp đỉnh</button>
+      </div>
+    </aside>
+  </section>
+  <footer>Dự đoán trước khi hiện số đo. Dùng định lí đã học để giải thích kết quả hoặc dùng hình vẽ để chỉ ra phản ví dụ.</footer>
+</main>
+<script>
+  'use strict';
+  const blue='#215b9b', teal='#008576', orange='#ad591d', ink='#202f42';
+  const settings = {
+    sas: {
+      title:'Hai cạnh và góc xen giữa',
+      givens:'AB = DE, AC = DF và ∠BAC = ∠EDF',
+      prompt:'Chỉ góc tạo bởi hai cạnh đã cho. Nếu đổi cùng lúc các số đo tương ứng, BC và EF có còn bằng nhau?',
+      sliders:[['a','AB = DE',3,7,5,'cm'],['b','AC = DF',3,7,4,'cm'],['alpha','Góc tại A và D',25,110,60,'°']]
+    },
+    ssa: {
+      title:'Cùng dữ kiện, hai vị trí của C',
+      givens:'AB = 6 cm, BC₁ = BC₂ = 4 cm, C₁ và C₂ cùng nằm trên một tia xuất phát từ A.',
+      prompt:'Vì sao C₁ và C₂ đều thỏa mãn? Với hai cạnh AB và BC₁, góc xen giữa có đỉnh nào?',
+      sliders:[['alpha','Góc tại A',15,40,30,'°']]
+    },
+    asa: {
+      title:'Một cạnh và hai góc kề cạnh ấy',
+      givens:'BC = EF, ∠ABC = ∠DEF và ∠ACB = ∠DFE',
+      prompt:'Cạnh nào nối hai đỉnh có số đo góc đã cho? So sánh AB với DE và AC với DF.',
+      sliders:[['base','BC = EF',3,8,6,'cm'],['beta','Góc tại B và E',30,75,50,'°'],['gamma','Góc tại C và F',30,75,60,'°']]
+    },
+    aa: {
+      title:'Hai góc tương ứng giữ nguyên',
+      givens:'∠ABC = ∠DEF = 50°, ∠ACB = ∠DFE = 60°, BC = 6 cm.',
+      prompt:'Kéo EF qua 4 cm, 7 cm và 6 cm. Khi nào hai hình chồng khít? Khi đó có thêm dữ kiện nào?',
+      sliders:[['base','Độ dài EF',3,8,4,'cm']]
+    }
+  };
+  const $ = id => document.getElementById(id);
+  const canvas = $('diagram'), ctx = canvas.getContext('2d');
+  const buttons = [...document.querySelectorAll('[data-mode]')];
+  const decimal = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:2});
+  let mode, values, measurements, flipped, overlaid;
+
+  function radians(value) { return value*Math.PI/180; }
+  function distance(a,b) { return Math.hypot(a[0]-b[0],a[1]-b[1]); }
+  function unit(value,suffix) { return decimal.format(value)+(suffix==='°'?'°':` ${suffix}`); }
+  function side(value) { return unit(value,'cm'); }
+  function setPressed(id,value) { $(id).setAttribute('aria-pressed',String(value)); }
+
+  function openMode(next) {
+    mode=next;
+    measurements=flipped=overlaid=false;
+    const scene=settings[mode];
+    values=Object.fromEntries(scene.sliders.map(([key,,,,value])=>[key,value]));
+    for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+    $('scene').textContent=scene.title;
+    $('givens').textContent=scene.givens;
+    $('prompt').textContent=scene.prompt;
+    $('sliders').replaceChildren(...scene.sliders.map(createSlider));
+    $('flip').hidden=mode==='ssa';
+    $('overlay').hidden=mode==='ssa';
+    updateButtons();
+    render();
+  }
+
+  function createSlider([key,label,min,max,value,suffix]) {
+    const container=document.createElement('div');
+    container.className='control';
+    const title=document.createElement('label');
+    title.htmlFor=`slider-${key}`;
+    title.append(document.createTextNode(label));
+    const output=document.createElement('output');
+    output.setAttribute('for',title.htmlFor);
+    output.textContent=unit(value,suffix);
+    title.append(output);
+    const input=document.createElement('input');
+    Object.assign(input,{id:title.htmlFor,type:'range',min,max,value,step:1});
+    input.setAttribute('aria-valuetext',unit(value,suffix));
+    input.addEventListener('input',()=>{
+      values[key]=Number(input.value);
+      output.textContent=unit(values[key],suffix);
+      input.setAttribute('aria-valuetext',output.textContent);
+      render();
+    });
+    container.append(title,input);
+    return container;
+  }
+
+  function updateButtons() {
+    $('measure').textContent=measurements?'Ẩn số đo kiểm tra':'Hiện số đo kiểm tra';
+    $('flip').textContent=flipped?'Trả DEF về phía trên':'Lật tam giác DEF';
+    $('overlay').textContent=overlaid?'Tách hai hình':'Chồng hai hình theo cặp đỉnh';
+    $('flip').disabled=overlaid;
+    setPressed('measure',measurements);
+    setPressed('flip',flipped);
+    setPressed('overlay',overlaid);
+    $('measurements').hidden=!measurements;
+  }
+
+  function sas(a,b,alpha) {
+    return {A:[0,0], B:[a,0], C:[b*Math.cos(radians(alpha)),b*Math.sin(radians(alpha))]};
+  }
+
+  function asa(base,beta,gamma) {
+    const length=base*Math.sin(radians(gamma))/Math.sin(radians(beta+gamma));
+    return {A:[length*Math.cos(radians(beta)),length*Math.sin(radians(beta))],B:[0,0],C:[base,0]};
+  }
+
+  function renamed({A,B,C},reflect) {
+    const sign=reflect?-1:1;
+    return {D:[A[0],sign*A[1]],E:[B[0],sign*B[1]],F:[C[0],sign*C[1]]};
+  }
+
+  function frame(width,height,points,panels=1) {
+    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+    const xmin=Math.min(...xs), xmax=Math.max(...xs), ymin=Math.min(...ys), ymax=Math.max(...ys);
+    const panelWidth=width/panels;
+    const scale=Math.min((panelWidth-70)/(xmax-xmin),(height-94)/(ymax-ymin || 1));
+    return (panel=0)=>point=>[(panel+0.5)*panelWidth+(point[0]-(xmin+xmax)/2)*scale,
+      (height+18)/2-(point[1]-(ymin+ymax)/2)*scale];
+  }
+
+  function line(a,b,color,width=2,dash=[]) {
+    ctx.beginPath(); ctx.setLineDash(dash); ctx.moveTo(...a); ctx.lineTo(...b);
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function label(text,point,color=ink,align='center',size=16) {
+    ctx.font=`650 ${size}px system-ui, sans-serif`; ctx.textAlign=align; ctx.textBaseline='middle';
+    ctx.fillStyle=color; ctx.fillText(text,...point);
+  }
+
+  function vertex(name,point,center,color) {
+    ctx.beginPath(); ctx.arc(...point,3.7,0,2*Math.PI); ctx.fillStyle=color; ctx.fill();
+    const dx=point[0]-center[0], dy=point[1]-center[1], length=Math.hypot(dx,dy) || 1;
+    label(name,[point[0]+20*dx/length,point[1]+17*dy/length],color,'center',18);
+  }
+
+  function polygon(points,color,style) {
+    ctx.beginPath(); ctx.moveTo(...points[0]);
+    for (const p of points.slice(1)) ctx.lineTo(...p);
+    ctx.closePath(); ctx.strokeStyle=color; ctx.lineWidth=style==='dash'?2.8:3.1;
+    ctx.setLineDash(style==='dash'?[8,5]:[]);
+    if (style!=='dash') {ctx.fillStyle=`${color}10`; ctx.fill();}
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function markSide(a,b,color,count) {
+    const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy);
+    if (length<24) return;
+    const ux=dx/length,uy=dy/length;
+    const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
+    for (const offset of count===1?[0]:[-4,4]) {
+      line([x+offset*ux-6*uy,y+offset*uy+6*ux],[x+offset*ux+6*uy,y+offset*uy-6*ux],color,2.15);
+    }
+  }
+
+  function markAngle(point,a,b,color,count) {
+    let start=Math.atan2(a[1]-point[1],a[0]-point[0]);
+    let span=Math.atan2(b[1]-point[1],b[0]-point[0])-start;
+    if (span>Math.PI) span-=2*Math.PI;
+    if (span<-Math.PI) span+=2*Math.PI;
+    if (span<0) {start+=span; span=-span;}
+    const radius=Math.min(24,0.33*Math.min(distance(point,a),distance(point,b)));
+    for (const offset of count===1?[0]:[0,5]) {
+      ctx.beginPath(); ctx.arc(...point,radius+offset,start,start+span);
+      ctx.lineWidth=1.9; ctx.strokeStyle=color; ctx.stroke();
+    }
+  }
+
+  function drawPair(width,height) {
+    const isSas=mode==='sas';
+    const first=isSas?sas(values.a,values.b,values.alpha):
+      mode==='aa'?asa(6,50,60):asa(values.base,values.beta,values.gamma);
+    const other=mode==='aa'?asa(values.base,50,60):first;
+    const second=renamed(other,flipped && !overlaid);
+    const initial=Object.values(first), comparison=Object.values(second);
+    const position=frame(width,height,[...initial,...comparison],overlaid?1:2);
+    const [a,b,c]=initial.map(position(0)), [d,e,f]=comparison.map(position(overlaid?0:1));
+    if (!overlaid) line([width/2,34],[width/2,height-12],'#dbe5f1',1);
+    label(overlaid?'ΔABC và ΔDEF':'ΔABC',[overlaid?width/2:width/4,22],blue,'center',17);
+    if (!overlaid) label('ΔDEF',[width*0.75,22],teal,'center',17);
+    polygon([a,b,c],blue,'solid'); polygon([d,e,f],teal,'dash');
+    if (isSas) {
+      markSide(a,b,blue,1); markSide(a,c,blue,2); markAngle(a,b,c,blue,1);
+      if (!overlaid) {markSide(d,e,teal,1); markSide(d,f,teal,2); markAngle(d,e,f,teal,1);}
+    } else {
+      if (mode==='asa') {markSide(b,c,blue,1); if (!overlaid) markSide(e,f,teal,1);}
+      markAngle(b,a,c,blue,1); markAngle(c,a,b,blue,2);
+      if (!overlaid) {markAngle(e,d,f,teal,1); markAngle(f,d,e,teal,2);}
+    }
+    function vertices(pts,names,color) {
+      const center=pts.reduce((p,q)=>[p[0]+q[0]/3,p[1]+q[1]/3],[0,0]);
+      pts.forEach((point,i)=>vertex(names[i],point,center,color));
+    }
+    const coincide=overlaid && distance(first.B,other.B)<1e-8 && distance(first.C,other.C)<1e-8;
+    if (coincide) {
+      vertices([a,b,c],['A/D','B/E','C/F'],blue);
+    } else if (overlaid) {
+      vertices([a,b,c],['A','B/E','C'],blue);
+      const center=[(d[0]+e[0]+f[0])/3,(d[1]+e[1]+f[1])/3];
+      vertex('D',d,center,teal); vertex('F',f,center,teal);
+    } else {
+      vertices([a,b,c],['A','B','C'],blue); vertices([d,e,f],['D','E','F'],teal);
+    }
+    if (isSas) return `BC ≈ ${side(distance(first.B,first.C))}       EF ≈ ${side(distance(second.E,second.F))}`;
+    return `AB ≈ ${side(distance(first.A,first.B))}     DE ≈ ${side(distance(second.D,second.E))}       AC ≈ ${side(distance(first.A,first.C))}     DF ≈ ${side(distance(second.D,second.F))}`;
+  }
+
+  function drawCounterexample(width,height) {
+    const alpha=radians(values.alpha), a=[0,0], b=[6,0], radius=4;
+    const offset=Math.sqrt(radius**2-(6*Math.sin(alpha))**2);
+    const lengths=[6*Math.cos(alpha)-offset,6*Math.cos(alpha)+offset];
+    const positions=lengths.map(length=>[length*Math.cos(alpha),length*Math.sin(alpha)]);
+    const tip=positions[1].map(coord=>coord*1.13);
+    const scalePoints=[a,b,tip,[2,-4],[10,4]];
+    const position=frame(width,height,scalePoints)(0);
+    const [A,B,C1,C2,rayTip]=[a,b,...positions,tip].map(position);
+    const radiusPx=distance(B,position([10,0]));
+    ctx.beginPath(); ctx.arc(...B,radiusPx,0,2*Math.PI); ctx.strokeStyle='#8194a9';
+    ctx.lineWidth=1.7; ctx.setLineDash([5,5]); ctx.stroke(); ctx.setLineDash([]);
+    polygon([A,B,C2],blue,'solid');
+    line(A,C1,orange,3); line(B,C1,orange,3);
+    line(C2,rayTip,blue,1.8,[4,3]);
+    markSide(B,C1,orange,1); markSide(B,C2,blue,1);
+    markAngle(A,B,C2,blue,1);
+    vertex('A',A,[(A[0]+B[0])/2,A[1]],ink);
+    vertex('B',B,[B[0],B[1]-40],ink);
+    vertex('C₁',C1,[C1[0]+12,C1[1]+25],orange);
+    vertex('C₂',C2,[C2[0]-16,C2[1]+16],blue);
+    return `AC₁ ≈ ${side(lengths[0])}       AC₂ ≈ ${side(lengths[1])}`;
+  }
+
+  function render() {
+    const {width,height}=canvas.getBoundingClientRect();
+    if (!width || !height || !mode) return;
+    const ratio=window.devicePixelRatio || 1;
+    canvas.width=Math.ceil(width*ratio); canvas.height=Math.ceil(height*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    const result=mode==='ssa'?drawCounterexample(width,height):drawPair(width,height);
+    $('measurements').textContent=measurements?result:'';
+    canvas.setAttribute('aria-label',`${settings[mode].title}. ${settings[mode].givens}${measurements?' '+result:''}`);
+  }
+
+  buttons.forEach(button=>button.addEventListener('click',()=>openMode(button.dataset.mode)));
+  $('reset').addEventListener('click',()=>openMode(mode));
+  $('measure').addEventListener('click',()=>{measurements=!measurements; updateButtons(); render();});
+  $('flip').addEventListener('click',()=>{flipped=!flipped; updateButtons(); render();});
+  $('overlay').addEventListener('click',()=>{overlaid=!overlaid; updateButtons(); render();});
+  new ResizeObserver(render).observe(canvas);
+  openMode('sas');
+</script>
+</body>
+</html>
